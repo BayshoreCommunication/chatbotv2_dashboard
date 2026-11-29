@@ -8,6 +8,7 @@ import { OG_IMAGE } from "@/config/seo";
 import PageHero from "@/components/shared/PageHero";
 import CTABanner from "@/components/shared/CTABanner";
 import Container from "@/components/shared/Container";
+import RecentBlogsSidebar from "@/components/static-blog/RecentBlogsSidebar";
 
 export function generateStaticParams() {
   return BLOG_POSTS.map((post) => ({ slug: post.slug }));
@@ -51,6 +52,7 @@ export default async function BlogPostPage({
   if (!post) notFound();
 
   const otherPosts = getOtherPosts(slug);
+  const recentPosts = getOtherPosts(slug, 10);
 
   return (
     <>
@@ -91,6 +93,10 @@ export default async function BlogPostPage({
           </div>
         </div>
 
+        {/* --- Content + sidebar grid --- */}
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+          {/* --- Main content --- */}
+          <div className="min-w-0">
         {/* --- Body --- */}
         <div className="prose-blog">
           <p className="mb-6 text-base leading-relaxed text-gray-700">
@@ -203,6 +209,14 @@ export default async function BlogPostPage({
           </div>
         </div>
       )}
+
+          </div>
+
+          {/* --- Recent blogs sidebar (sticky) --- */}
+          <aside className="self-start lg:sticky lg:top-28">
+            <RecentBlogsSidebar posts={recentPosts} />
+          </aside>
+        </div>
       </Container>
     </article>
     </>
