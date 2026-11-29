@@ -21,6 +21,7 @@ import {
 import CTABanner from "@/components/shared/CTABanner";
 import Container from "@/components/shared/Container";
 import PageHero from "@/components/shared/PageHero";
+import BlogPostShell from "@/components/static-blog/BlogPostShell";
 
 function AnimatedCounter({
   target,
@@ -349,7 +350,7 @@ export default function AiChatbotVsContactFormsForLeadGenerationInFlorida() {
 
       <article className="bg-white py-10 lg:py-16 text-gray-800 antialiased">
         <Container>
-          <div className="mx-auto max-w-4xl">
+          <BlogPostShell slug="ai-chatbot-vs-contact-forms-for-lead-generation-in-florida">
 
             {/* --- Meta Header --- */}
             <div className="mb-8 border-b border-gray-100 pb-8">
@@ -972,7 +973,7 @@ export default function AiChatbotVsContactFormsForLeadGenerationInFlorida() {
               <CTABanner />
             </div>
 
-          </div>
+          </BlogPostShell>
         </Container>
       </article>
     </>
