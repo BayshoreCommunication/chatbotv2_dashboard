@@ -114,6 +114,42 @@ interface WhatsAppSignupFinishData {
   waba_id: string;
 }
 
+type WhatsAppPrefill = { businessName: string; website?: string };
+
+// Why a WhatsApp connect attempt stopped — shown on the card (not just a
+// toast) so the owner can read it and retry.
+type WhatsAppFailure = "cancelled" | "timeout" | "popup_blocked" | "no_number" | "meta_error" | "backend";
+
+const WHATSAPP_FAILURE_COPY: Record<WhatsAppFailure, { title: string; hint: string }> = {
+  cancelled: {
+    title: "Signup was closed before it finished",
+    hint: "Nothing was connected. Start again whenever you're ready.",
+  },
+  timeout: {
+    title: "Signup took too long",
+    hint: "The popup was open for more than 10 minutes. Please start again.",
+  },
+  popup_blocked: {
+    title: "Your browser blocked the popup",
+    hint: "Allow popups for this site (look for the blocked-popup icon in the address bar), then try again.",
+  },
+  no_number: {
+    title: "No phone number was selected",
+    hint: "In the popup, finish every step, including choosing or adding your WhatsApp number.",
+  },
+  meta_error: {
+    title: "WhatsApp couldn't finish the signup",
+    hint: "This is usually temporary on Meta's side. Please try again in a minute.",
+  },
+  backend: {
+    title: "We couldn't finish connecting your number",
+    hint: "Please try again. If it keeps happening, contact support.",
+  },
+};
+
+// Signup can include scanning a QR code on the phone, so allow plenty of time.
+const WHATSAPP_SIGNUP_TIMEOUT_MS = 10 * 60 * 1000;
+
 const CHANNEL_ICON: Record<ChannelType, IconType> = {
   messenger: FaFacebookMessenger,
   instagram: FaInstagram,
@@ -181,6 +217,13 @@ const AppsIntegrationDetials = () => {
   const [connectionsError, setConnectionsError] = useState<string | null>(null);
   const [startingOAuth, setStartingOAuth] = useState(false);
   const [connectingWhatsApp, setConnectingWhatsApp] = useState(false);
+  // Pre-connect guide: holds the prefill to use once the owner clicks
+  // Continue; `null` means the guide is closed.
+  const [whatsappGuide, setWhatsappGuide] = useState<{ prefill?: WhatsAppPrefill } | null>(null);
+  const [whatsappFailure, setWhatsappFailure] = useState<{
+    kind: WhatsAppFailure;
+    detail?: string;
+  } | null>(null);
   // Temporary on-page debug trail for the WhatsApp signup flow — visible
   // directly on the page (no DevTools needed) so a stuck connection can be
   // diagnosed from a screenshot instead of guessing blind.
@@ -313,7 +356,13 @@ const AppsIntegrationDetials = () => {
   // `prefill` comes from a connected Facebook Page (see pageWithWhatsApp in
   // renderChannelCard) and fills in the business details on Meta's signup
   // form — the phone number itself is still entered and verified there.
-  const handleConnectWhatsApp = (prefill?: { businessName: string; website?: string }) => {
+  // Every WhatsApp connect button opens the guide first; the guide's
+  // Continue button (a real click, so the popup isn't blocked) starts signup.
+  const openWhatsAppGuide = (prefill?: WhatsAppPrefill) => {
+    setWhatsappGuide({ prefill });
+  };
+
+  const handleConnectWhatsApp = (prefill?: WhatsAppPrefill) => {
     if (!META_WHATSAPP_CONFIG_ID) {
       toast.error("WhatsApp connect isn't configured yet.");
       return;
@@ -329,6 +378,7 @@ const AppsIntegrationDetials = () => {
     let settled = false;
 
     setConnectingWhatsApp(true);
+    setWhatsappFailure(null);
     setWhatsappDebugLog([]);
     logWhatsappDebug(`starting, config_id=${META_WHATSAPP_CONFIG_ID}`);
 
@@ -337,6 +387,12 @@ const AppsIntegrationDetials = () => {
       window.removeEventListener("message", onMessage);
       clearTimeout(timeoutId);
       setConnectingWhatsApp(false);
+    };
+
+    const fail = (kind: WhatsAppFailure, detail?: string) => {
+      cleanup();
+      setWhatsappFailure({ kind, detail });
+      toast.error(detail || WHATSAPP_FAILURE_COPY[kind].title);
     };
 
     // The popup flow's IDs (via postMessage) and its authorization code (via
@@ -350,6 +406,7 @@ const AppsIntegrationDetials = () => {
 
       if (!result.ok) {
         logWhatsappDebug(`backend rejected: ${result.error || "unknown error"}`);
+        setWhatsappFailure({ kind: "backend", detail: result.error });
         toast.error(result.error || "Failed to connect WhatsApp");
         return;
       }
@@ -360,12 +417,11 @@ const AppsIntegrationDetials = () => {
 
     // Meta's popup can be closed without either callback firing (e.g. the
     // customer just closes the window) — without a timeout, connectingWhatsApp
-    // would spin forever and no one would ever fine out.
+    // would spin forever and no one would ever find out.
     const timeoutId = setTimeout(() => {
       if (settled) return;
-      cleanup();
-      toast.error("WhatsApp signup timed out — please try again.");
-    }, 120_000);
+      fail("timeout");
+    }, WHATSAPP_SIGNUP_TIMEOUT_MS);
 
     const onMessage = (event: MessageEvent) => {
       // Matches Meta's own documented pattern for this event: any
@@ -396,13 +452,11 @@ const AppsIntegrationDetials = () => {
       logWhatsappDebug(`WA_EMBEDDED_SIGNUP event=${data.event}`);
 
       if (data.event === "CANCEL") {
-        cleanup();
-        toast.error("WhatsApp signup was cancelled.");
+        fail("cancelled");
         return;
       }
       if (data.event === "ERROR") {
-        cleanup();
-        toast.error("WhatsApp signup failed — please try again.");
+        fail("meta_error");
         return;
       }
       // Meta documents several finish variants (FINISH, FINISH_ONLY_WABA,
@@ -413,10 +467,7 @@ const AppsIntegrationDetials = () => {
       if (!data.event?.startsWith("FINISH") || !data.data) return;
 
       if (!data.data.phone_number_id || !data.data.waba_id) {
-        cleanup();
-        toast.error(
-          "WhatsApp signup finished without a phone number selected — please try again and complete every step.",
-        );
+        fail("no_number");
         return;
       }
 
@@ -428,18 +479,15 @@ const AppsIntegrationDetials = () => {
     window.addEventListener("message", onMessage);
 
     const restoreWindowOpen = watchForBlockedPopup(() => {
-      cleanup();
-      toast.error(
-        "The Facebook popup was blocked by your browser — please allow popups for this site (check your address bar or ad-blocker) and try again.",
-      );
+      fail("popup_blocked");
     });
 
     window.FB.login(
       (response) => {
         logWhatsappDebug(`FB.login callback: status=${response.status} hasCode=${!!response.authResponse?.code}`);
         if (!response.authResponse?.code) {
-          cleanup();
-          toast.error("WhatsApp signup was cancelled or failed.");
+          // The CANCEL/ERROR event may already have reported the reason.
+          if (!settled) fail("cancelled");
           return;
         }
         pendingCode = response.authResponse.code;
@@ -629,7 +677,7 @@ const AppsIntegrationDetials = () => {
     // Wrapped so the click event never gets passed through as `prefill`.
     const connect =
       channel === "whatsapp"
-        ? () => handleConnectWhatsApp(whatsAppPrefillFrom(connectedPage))
+        ? () => openWhatsAppGuide(whatsAppPrefillFrom(connectedPage))
         : handleConnectFacebookPage;
     // A connected Facebook Page that lists a WhatsApp number — offered as a
     // one-click starting point on the WhatsApp card. Meta still makes the
@@ -735,7 +783,7 @@ const AppsIntegrationDetials = () => {
               </p>
               <button
                 type="button"
-                onClick={() => handleConnectWhatsApp(whatsAppPrefillFrom(pageWithWhatsApp))}
+                onClick={() => openWhatsAppGuide(whatsAppPrefillFrom(pageWithWhatsApp))}
                 disabled={busy}
                 className="mt-2 rounded-lg bg-[#25D366] px-2.5 py-1 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               >
@@ -749,6 +797,35 @@ const AppsIntegrationDetials = () => {
             <p className="text-xs text-gray-400">{meta.hint}</p>
           )}
         </div>
+
+        {channel === "whatsapp" && whatsappFailure && !connectingWhatsApp && (
+          <div className="mt-4 rounded-lg border border-red-100 bg-red-50 px-3 py-2.5">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-red-700">
+              <BiErrorCircle size={14} className="shrink-0" />
+              {WHATSAPP_FAILURE_COPY[whatsappFailure.kind].title}
+            </p>
+            <p className="mt-1 text-[11px] leading-snug text-red-600/90">
+              {whatsappFailure.detail || WHATSAPP_FAILURE_COPY[whatsappFailure.kind].hint}
+            </p>
+            <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                onClick={connect}
+                disabled={busy}
+                className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50"
+              >
+                Try again
+              </button>
+              <button
+                type="button"
+                onClick={() => setWhatsappFailure(null)}
+                className="rounded-lg px-2.5 py-1 text-xs font-medium text-red-700 transition-colors hover:bg-red-100"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
 
         <button
           type="button"
@@ -966,6 +1043,107 @@ const AppsIntegrationDetials = () => {
               {confirmingSelection
                 ? "Connecting…"
                 : `Connect selected (${selectedExternalIds.size})`}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* WhatsApp pre-connect guide */}
+      {whatsappGuide && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+          onClick={() => setWhatsappGuide(null)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-1 flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span
+                  className="flex h-9 w-9 items-center justify-center rounded-xl"
+                  style={{ backgroundColor: "#25D36614", color: "#25D366" }}
+                >
+                  <FaWhatsapp size={18} />
+                </span>
+                <h3 className="text-base font-bold text-gray-900">Connect WhatsApp</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWhatsappGuide(null)}
+                className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              >
+                <BiX size={20} />
+              </button>
+            </div>
+            <p className="mb-4 text-xs text-gray-500">Takes about 2 minutes in a popup from Meta.</p>
+
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
+              Before you start
+            </p>
+            <ul className="mb-5 space-y-1.5 text-sm text-gray-700">
+              {[
+                "Your phone with the WhatsApp Business app (updated to the latest version)",
+                "The Facebook account that manages your business",
+                "Popups allowed for this site",
+              ].map((item) => (
+                <li key={item} className="flex gap-2">
+                  <BiCheckCircle size={16} className="mt-0.5 shrink-0 text-[#25D366]" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
+              What happens next
+            </p>
+            <ol className="mb-4 space-y-3">
+              {[
+                {
+                  title: "Sign in with Facebook",
+                  text: "Pick your business, or create one.",
+                },
+                {
+                  title: "Choose your WhatsApp Business app number",
+                  text: "Select the option to connect your existing WhatsApp Business app and enter the number.",
+                },
+                {
+                  title: "Scan the QR code with your phone",
+                  text: "Open the WhatsApp Business app and scan the code shown in the popup. You keep using the app as normal.",
+                },
+                {
+                  title: "Done",
+                  text: "The popup closes and your AI starts replying on WhatsApp.",
+                },
+              ].map((step, index) => (
+                <li key={step.title} className="flex gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-900 text-[11px] font-bold text-white">
+                    {index + 1}
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">{step.title}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-gray-500">{step.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <p className="mb-5 rounded-lg bg-gray-50 px-3 py-2 text-[11px] leading-snug text-gray-500">
+              Using a number that isn&apos;t on the WhatsApp Business app? Pick the new-number
+              option in the popup instead, and verify it with the code WhatsApp sends you.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                const prefill = whatsappGuide.prefill;
+                setWhatsappGuide(null);
+                handleConnectWhatsApp(prefill);
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            >
+              <FaFacebookF size={13} />
+              Continue with Facebook
             </button>
           </div>
         </div>
