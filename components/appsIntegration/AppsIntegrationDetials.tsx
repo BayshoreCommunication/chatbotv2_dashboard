@@ -48,7 +48,7 @@ declare global {
           config_id: string;
           response_type: "code";
           override_default_response_type: true;
-          extras: { setup: object; featureType?: string; sessionInfoVersion?: string };
+          extras: { version?: string; setup: object; featureType?: string; sessionInfoVersion?: string };
         },
       ) => void;
     };
@@ -110,7 +110,8 @@ function whatsAppPrefillFrom(page?: ChannelConnectionSummary) {
 // this is Meta's documented way to hand those back, there's no API call to
 // look them up afterward.
 interface WhatsAppSignupFinishData {
-  phone_number_id: string;
+  // Missing on the WhatsApp Business app (QR code) flow's finish event.
+  phone_number_id?: string;
   waba_id: string;
 }
 
@@ -399,7 +400,9 @@ const AppsIntegrationDetials = () => {
     // the FB.login callback) arrive independently and in no guaranteed
     // order — submit only once both are in hand.
     const trySubmit = async (code: string) => {
-      if (settled || !phoneNumberId || !wabaId) return;
+      // phoneNumberId stays empty on the WhatsApp Business app (QR code)
+      // flow — the backend finds the number on the WABA.
+      if (settled || !wabaId) return;
       logWhatsappDebug("submitting to backend…");
       const result = await connectWhatsAppEmbedded({ code, phoneNumberId, wabaId });
       cleanup();
@@ -466,13 +469,16 @@ const AppsIntegrationDetials = () => {
       // button stuck on "Connecting…" forever with no error shown.
       if (!data.event?.startsWith("FINISH") || !data.data) return;
 
-      if (!data.data.phone_number_id || !data.data.waba_id) {
+      // FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING (the QR code flow) only
+      // carries waba_id; every other finish variant carries both IDs.
+      const isBusinessAppFlow = data.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING";
+      if (!data.data.waba_id || (!isBusinessAppFlow && !data.data.phone_number_id)) {
         fail("no_number");
         return;
       }
 
       logWhatsappDebug(`got phone_number_id=${data.data.phone_number_id} waba_id=${data.data.waba_id}`);
-      phoneNumberId = data.data.phone_number_id;
+      phoneNumberId = data.data.phone_number_id || "";
       wabaId = data.data.waba_id;
       if (pendingCode) trySubmit(pendingCode);
     };
@@ -497,12 +503,12 @@ const AppsIntegrationDetials = () => {
         config_id: META_WHATSAPP_CONFIG_ID,
         response_type: "code",
         override_default_response_type: true,
-        // sessionInfoVersion opts into the newer WA_EMBEDDED_SIGNUP event
-        // schema that actually carries phone_number_id/waba_id — without it
-        // Meta's wizard can complete normally but send back a bare FINISH
-        // event with no data, which looks identical to this flow just
-        // hanging forever.
+        // Embedded Signup v5. Meta retired v2/v3 on Oct 15, 2026 and serves
+        // anything else as v4. On v5 the WhatsApp Business app (QR code)
+        // option is on by default and sessionInfoVersion is fixed, so
+        // neither featureType nor sessionInfoVersion is sent.
         extras: {
+          version: "v5",
           setup: prefill
             ? {
                 business: {
@@ -512,8 +518,6 @@ const AppsIntegrationDetials = () => {
                 },
               }
             : {},
-          featureType: "whatsapp_business_app_onboarding",
-          sessionInfoVersion: "3",
         },
       },
     );
