@@ -1105,15 +1105,19 @@ const AppsIntegrationDetials = () => {
               {[
                 {
                   title: "Sign in with Facebook",
-                  text: "Pick your business, or create one.",
+                  text: "Click Continue on Meta's welcome screen.",
                 },
                 {
-                  title: "Choose your WhatsApp Business app number",
-                  text: "Select the option to connect your existing WhatsApp Business app and enter the number.",
+                  title: "Type your WhatsApp number",
+                  text: "Keep \"Create a new one\" selected, pick your country and type the number that's on your WhatsApp Business app. There's no separate option to choose — Meta recognises the number itself.",
+                },
+                {
+                  title: "Pick your existing business",
+                  text: "Choose a business you already have instead of creating a new one. Meta limits how many businesses one account can create.",
                 },
                 {
                   title: "Scan the QR code with your phone",
-                  text: "Open the WhatsApp Business app and scan the code shown in the popup. You keep using the app as normal.",
+                  text: "If the number is on the WhatsApp Business app, Meta shows a QR code. Scan it from the app. You keep using the app as normal.",
                 },
                 {
                   title: "Done",
@@ -1133,8 +1137,8 @@ const AppsIntegrationDetials = () => {
             </ol>
 
             <p className="mb-5 rounded-lg bg-gray-50 px-3 py-2 text-[11px] leading-snug text-gray-500">
-              Using a number that isn&apos;t on the WhatsApp Business app? Pick the new-number
-              option in the popup instead, and verify it with the code WhatsApp sends you.
+              Using a number that isn&apos;t on any WhatsApp yet? Type it the same way. Instead of a
+              QR code, Meta sends a verification code by SMS or call.
             </p>
 
             <button
