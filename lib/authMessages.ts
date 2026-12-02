@@ -9,7 +9,7 @@ export const AUTH_NOTICES: Record<string, string> = {
   owner_only:
     "Billing is only available to the account owner.",
   subscription_required:
-    "You need an active plan to open the dashboard. Start your free trial to continue.",
+    "You need an active plan to open the dashboard. Pick a plan below to continue.",
 };
 
 export const LOGIN_ERRORS: Record<string, string> = {

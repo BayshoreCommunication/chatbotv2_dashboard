@@ -111,7 +111,7 @@ export async function proxy(request: NextRequest) {
     // dashboard, no need to see the marketing homepage again. Signed in but
     // NOT subscribed stays on "/" (this is deliberately the opposite of the
     // is_subscribed check further down, which redirects an unsubscribed user
-    // AWAY from protected pages and back to "/" — so this must never redirect
+    // AWAY from protected pages to /pricing — so this must never redirect
     // that same user right back to /dashboard, or the two would loop).
     if (session?.user && pathname === "/") {
       const token = (session.user as { accessToken?: string }).accessToken;
@@ -209,8 +209,10 @@ export async function proxy(request: NextRequest) {
         : signInWithNotice("server_unavailable", false);
     }
 
+    // No active plan → straight to pricing to pick one. /pricing is a public
+    // path, so this can't loop back here.
     if (!user.is_subscribed) {
-      const url = new URL("/", request.url);
+      const url = new URL("/pricing", request.url);
       url.searchParams.set("notice", "subscription_required");
       return NextResponse.redirect(url);
     }

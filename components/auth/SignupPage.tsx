@@ -48,7 +48,10 @@ const SignupPage = () => {
 
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  // A brand-new account never has a subscription yet, so unless signup was
+  // started from a specific page (e.g. checkout for a chosen plan), send the
+  // user straight to pricing to pick a plan.
+  const callbackUrl = searchParams.get("callbackUrl") || "/pricing";
 
   // Step 1: Submit Form → send all data to backend which emails OTP
   const handleSubmitForm = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -129,16 +132,13 @@ const SignupPage = () => {
       if (signinResult.ok) {
         // Full page navigation so server components (layout, navbar) re-render
         // with the fresh session cookie instead of serving a stale RSC cache.
-        window.location.href = signinResult.redirectTo || "/dashboard";
+        window.location.href = signinResult.redirectTo || callbackUrl;
         return;
       }
 
       // Account was created but auto sign-in failed — fall back to manual sign-in.
       setSuccess("Account created! Please sign in to continue...");
-      const signInUrl =
-        callbackUrl !== "/dashboard"
-          ? `/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`
-          : "/sign-in";
+      const signInUrl = `/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`;
       setTimeout(() => router.push(signInUrl), 1500);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to verify OTP");
