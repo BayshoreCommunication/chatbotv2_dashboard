@@ -7,7 +7,8 @@ import { INDUSTRIES } from "@/lib/industriesData";
 
 // Next.js's file-convention route — this is what actually serves
 // /sitemap.xml. Only public marketing pages belong here; authenticated app
-// routes are disallowed in app/robots.ts instead, not listed for indexing.
+// routes are kept out of the index via noindex metadata in their layouts
+// (see app/(dashboard)/layout.tsx), not listed for indexing.
 const STATIC_PAGES: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
   { path: "", priority: 1.0, changeFrequency: "weekly" },
   { path: "/how-it-works", priority: 0.8, changeFrequency: "monthly" },

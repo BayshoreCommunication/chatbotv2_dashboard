@@ -1,39 +1,20 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/config/seo";
 
-// Next.js's file-convention route — this is what actually serves /robots.txt.
-// Authenticated app routes are already `noindex` via their own layout's
-// metadata (see app/(dashboard)/layout.tsx) — disallowing them here too
-// saves crawl budget by keeping bots from fetching a login wall at all.
-const DISALLOWED_PATHS = [
-  "/dashboard",
-  "/chats",
-  "/leads",
-  "/settings",
-  "/train-ai",
-  "/appointments",
-  "/apps-integration",
-  "/widget-settings",
-  "/user-settings",
-  "/billing",
-  "/ai",
-  "/checkout",
-  "/create-assistent",
-  "/chatbot",
-  "/api/",
-  // Auth and one-time token pages — no crawl value, only crawl budget.
-  "/sign-in",
-  "/sign-up",
-  "/accept-invite",
-  "/verify-team-access",
-];
-
+// robots.txt Disallow rules are prefix matching by protocol (RFC 9309) —
+// there is no exact-match syntax. A bare "/ai" once blocked every "/ai-*"
+// SEO landing page, so app routes are deliberately NOT disallowed here.
+// Pages that must stay out of the index are handled with noindex metadata
+// instead: app/(dashboard)/layout.tsx, the auth pages, and the checkout /
+// chatbot / create-assistent layouts. Only /api/ stays disallowed — no
+// public route starts with "/api/", so that prefix can never collide, and
+// it keeps bots from triggering API endpoints.
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: DISALLOWED_PATHS,
+      disallow: ["/api/"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
