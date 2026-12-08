@@ -30,6 +30,47 @@ export interface BlogPost {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "how-ai-shortens-the-sales-cycle-through-better-lead-qualification",
+    tag: "Legal Tech",
+    title: "How AI Shortens the Sales Cycle Through Better Lead Qualification",
+    description:
+      "AI qualifies law firm leads on the spot by checking incident dates, venue, and urgency before booking. Slow intake kills viable Florida negligence claims.",
+    author: "Go Converto Team",
+    authorRole: "Editorial Team",
+    authorBio: "",
+    initials: "GC",
+    avatarColor: "bg-blue-600",
+    date: "December 8, 2026",
+    readTime: "8 min read",
+    gradient: "from-blue-700 via-blue-600 to-blue-400",
+    image:
+      "/assets/static-blog/how-ai-shortens-sales-cycle-through-better-lead-qualification.webp",
+    intro:
+      "AI shortens the sales cycle by qualifying a lead during the first conversation instead of days later. It checks fit, urgency, and filing deadlines on the spot, keeps unqualified inquiries off the calendar, and books ready prospects at once, which removes the idle waiting that stretches most legal sales cycles.",
+    sections: [
+      {
+        heading: "Most of a Legal Sales Cycle Is Queue Time",
+        body: "Four intake drags—reply, intake, booking, and viability gaps—create most of the wait between a Google search and a signed retainer, while Clio’s 2024 report found 67% of law firms never answered a prospective client’s email.",
+      },
+      {
+        heading: "The Core Intake Questions an AI Legal Chatbot Needs to Ask",
+        body: "Asking five targeted intake questions inside the first minute settles Florida’s 2-year negligence filing window (HB 837), county venue fit, practice area, urgency, and confirmed consultation time.",
+      },
+      {
+        heading: "Unqualified Consultations Cost Your Firm Twice on the Calendar",
+        body: "Moving viability screening from the attorney’s consultation to the first minute of chat eliminates idle wait time and keeps wrong-fit matters from taking valuable calendar hours.",
+      },
+      {
+        heading: "Good Leads Wilt in Voicemail Tag Unless Booking Happens Inside the Chat",
+        body: "Booking consultations directly into Google Calendar, Outlook, or Calendly inside the chat delivers a finished case summary so attorneys open every meeting at legal analysis.",
+      },
+    ],
+    outro: {
+      heading: "The takeaway",
+      body: "Track inquiry-to-first-reply, inquiry-to-booked-consultation, and consultation-to-signed-retainer timestamps to ensure AI screening keeps your calendar full of viable Florida clients.",
+    },
+  },
+  {
     slug: "ai-lead-generation-chatbots-for-b2b-businesses",
     tag: "B2B Lead Gen",
     title: "AI Lead Generation Chatbots for B2B Businesses",
