@@ -102,17 +102,26 @@ export async function getPaymentMethodsAction(): Promise<
   );
 }
 
+export type SetDefaultCardResult = {
+  ok: boolean;
+  /** True when a past-due invoice was charged on the new default card. */
+  payment_retried: boolean;
+  payment_succeeded?: boolean;
+  payment_error?: string;
+};
+
 /**
  * POST /api/v1/billing/payment-methods/{companyId}/default
- * Sets a card as the default payment method.
+ * Sets a card as the default payment method (used for every future renewal).
+ * If the subscription is past due, the open invoice is charged on it right away.
  */
 export async function setDefaultPaymentMethodAction(
   paymentMethodId: string
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<ActionResponse<SetDefaultCardResult>> {
   const { token, companyId } = await getSession();
   if (!token || !companyId) return { ok: false, error: "You must be logged in." };
 
-  return apiFetch(`/api/v1/billing/payment-methods/${companyId}/default`, {
+  return apiFetch<SetDefaultCardResult>(`/api/v1/billing/payment-methods/${companyId}/default`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

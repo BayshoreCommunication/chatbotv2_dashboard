@@ -11,6 +11,7 @@ import {
 import {
   getSubscriptionAction,
   retryPaymentAction,
+  setAutoPaymentAction,
   SubscriptionData,
 } from "@/app/actions/subscriptions";
 import { useCallback, useEffect, useState } from "react";
@@ -176,6 +177,9 @@ const BillingDetails = () => {
   const [payNowError, setPayNowError] = useState<string | null>(null);
   const [payNowLoading, setPayNowLoading] = useState(false);
 
+  const [autoPaymentSaving, setAutoPaymentSaving] = useState(false);
+  const [autoPaymentError, setAutoPaymentError] = useState<string | null>(null);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -221,8 +225,49 @@ const BillingDetails = () => {
 
   const handleSetDefault = async (id: string) => {
     setCards((prev) => prev.map((c) => ({ ...c, isDefault: c.id === id })));
+    setPayNowError(null);
     const res = await setDefaultPaymentMethodAction(id);
-    if (!res.ok) void loadAll();
+    if (!res.ok) {
+      void loadAll();
+      return;
+    }
+    // A past-due invoice was charged on the new card. The webhook clears the
+    // past-due state, so reload to drop the banner.
+    if (res.data?.payment_retried) {
+      if (!res.data.payment_succeeded) {
+        setPayNowError(
+          `We couldn't charge the new card: ${
+            res.data.payment_error || "the payment was declined"
+          }. Use "Pay Now" to try again.`,
+        );
+      }
+      void loadAll();
+    }
+  };
+
+  const handleCardAdded = async (paymentMethodId?: string) => {
+    // A past-due customer adding a card wants it used for the balance now:
+    // make it the default, which also charges the open invoice.
+    if (paymentMethodId && subscription?.subscription_status === "past_due") {
+      await handleSetDefault(paymentMethodId);
+    }
+    void loadAll();
+  };
+
+  const autoPaymentOn = subscription?.collection_method !== "send_invoice";
+
+  const handleToggleAutoPayment = async () => {
+    if (!subscription) return;
+    setAutoPaymentSaving(true);
+    setAutoPaymentError(null);
+    const res = await setAutoPaymentAction(!autoPaymentOn);
+    setAutoPaymentSaving(false);
+    if (!res.ok || !res.data) {
+      setAutoPaymentError(res.error || "Failed to update automatic payments.");
+      return;
+    }
+    const collection_method = res.data.collection_method;
+    setSubscription((prev) => (prev ? { ...prev, collection_method } : prev));
   };
 
   const handleRemoveCard = async (id: string) => {
@@ -328,7 +373,9 @@ const BillingDetails = () => {
             subscription.billing_cycle === "annual" ? "Yearly" : "Monthly",
           subtitle: subscription.cancel_at_period_end
             ? "Will not renew"
-            : "Renews automatically",
+            : autoPaymentOn
+              ? "Renews automatically"
+              : "Invoice emailed each cycle",
           icon: <BiCalendar size={20} />,
           bg: "bg-indigo-50",
           iconColor: "text-indigo-600",
@@ -628,12 +675,14 @@ const BillingDetails = () => {
       {isPaymentModalOpen && (
         <PaymentMethodsModal
           cards={cards}
-          autoPayment={subscription?.cancel_at_period_end !== true}
+          autoPayment={autoPaymentOn}
+          autoPaymentSaving={autoPaymentSaving}
+          autoPaymentError={autoPaymentError}
           onClose={() => setIsPaymentModalOpen(false)}
           onSetDefault={handleSetDefault}
           onRemove={handleRemoveCard}
-          onCardAdded={() => void loadAll()}
-          onToggleAutoPayment={() => {}}
+          onCardAdded={(pmId) => void handleCardAdded(pmId)}
+          onToggleAutoPayment={() => void handleToggleAutoPayment()}
         />
       )}
 

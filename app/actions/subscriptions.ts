@@ -27,6 +27,8 @@ export type SubscriptionData = {
   payment_amount: number;
   currency: string;
   cancel_at_period_end: boolean;
+  /** "charge_automatically" = Automatic Payments on; "send_invoice" = pay each invoice manually. */
+  collection_method: "charge_automatically" | "send_invoice";
   current_period_start: string | null;
   current_period_end: string | null;
   trial_end: string | null;
@@ -226,6 +228,33 @@ export async function retryPaymentAction(): Promise<
   return apiFetch(`/api/v1/subscription/retry-payment/${companyId}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+/**
+ * POST /api/v1/subscription/auto-payment/{companyId}
+ * Turns Automatic Payments on (charge the default card each cycle) or off
+ * (Stripe emails an invoice to pay manually).
+ */
+export async function setAutoPaymentAction(
+  enabled: boolean
+): Promise<
+  ActionResponse<{
+    ok: boolean;
+    collection_method: "charge_automatically" | "send_invoice";
+  }>
+> {
+  const { token, companyId } = await getSession();
+  if (!token || !companyId)
+    return { ok: false, error: "You must be logged in." };
+
+  return apiFetch(`/api/v1/subscription/auto-payment/${companyId}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ enabled }),
   });
 }
 

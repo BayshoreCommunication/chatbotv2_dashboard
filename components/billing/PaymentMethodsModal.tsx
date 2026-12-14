@@ -13,14 +13,18 @@ export function PaymentMethodsModal({
   onRemove,
   onCardAdded,
   onToggleAutoPayment,
+  autoPaymentSaving = false,
+  autoPaymentError = null,
 }: {
   cards: PaymentCard[];
   autoPayment: boolean;
   onClose: () => void;
   onSetDefault: (id: string) => void;
   onRemove: (id: string) => void;
-  onCardAdded: () => void;
+  onCardAdded: (paymentMethodId?: string) => void;
   onToggleAutoPayment: () => void;
+  autoPaymentSaving?: boolean;
+  autoPaymentError?: string | null;
 }) {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loadingSetup, setLoadingSetup] = useState(false);
@@ -38,9 +42,9 @@ export function PaymentMethodsModal({
     }
   };
 
-  const handleCardAdded = () => {
+  const handleCardAdded = (paymentMethodId?: string) => {
     setClientSecret(null);
-    onCardAdded();
+    onCardAdded(paymentMethodId);
   };
 
   return (
@@ -146,11 +150,18 @@ export function PaymentMethodsModal({
                   ? "Your default card will be charged automatically each cycle."
                   : "You'll need to manually pay each invoice before it's due."}
               </p>
+              {autoPaymentError && (
+                <p className="mt-1 text-xs text-red-600">{autoPaymentError}</p>
+              )}
             </div>
             <button
               type="button"
+              role="switch"
+              aria-checked={autoPayment}
+              aria-label="Automatic Payments"
               onClick={onToggleAutoPayment}
-              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+              disabled={autoPaymentSaving}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:opacity-60 ${
                 autoPayment ? "bg-primary" : "bg-gray-300"
               }`}
             >

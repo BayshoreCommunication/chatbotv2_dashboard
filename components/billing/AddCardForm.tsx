@@ -11,7 +11,8 @@ export function AddCardForm({
   onSuccess,
   onCancel,
 }: {
-  onSuccess: () => void;
+  /** Receives the new card's PaymentMethod id when Stripe returns it. */
+  onSuccess: (paymentMethodId?: string) => void;
   onCancel: () => void;
 }) {
   const stripe = useStripe();
@@ -26,7 +27,7 @@ export function AddCardForm({
     setSubmitting(true);
     setError(null);
 
-    const { error: confirmError } = await stripe.confirmSetup({
+    const { error: confirmError, setupIntent } = await stripe.confirmSetup({
       elements,
       redirect: "if_required",
     });
@@ -37,7 +38,8 @@ export function AddCardForm({
       return;
     }
 
-    onSuccess();
+    const pm = setupIntent?.payment_method;
+    onSuccess(typeof pm === "string" ? pm : pm?.id);
   };
 
   return (
