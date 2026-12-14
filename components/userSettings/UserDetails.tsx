@@ -7,6 +7,9 @@ import {
   type UserFull,
   type UserProfile,
 } from "@/app/actions/user";
+import LeadNotifications, {
+  LeadNotificationsSkeleton,
+} from "@/components/userSettings/LeadNotifications";
 import TeamAccess from "@/components/userSettings/TeamAccess";
 import {
   useCallback,
@@ -110,7 +113,7 @@ function SkeletonPulse({ className }: { className: string }) {
   return <div className={`animate-pulse rounded bg-gray-200 ${className}`} />;
 }
 
-function SkeletonView() {
+function SkeletonView({ isTeamMember }: { isTeamMember: boolean }) {
   return (
     // @container: matches UserDetails' own grids below — see its root for why
     // viewport breakpoints (sm/md/lg) don't work here.
@@ -154,6 +157,40 @@ function SkeletonView() {
           ))}
         </div>
       </div>
+      {/* Team Access + Lead Email Notifications — owner only, same 50/50
+          layout as the loaded page. */}
+      {!isTeamMember && (
+        <div className="grid grid-cols-1 gap-5 @7xl:grid-cols-2">
+          <div className="rounded border border-gray-200 bg-white overflow-hidden">
+            <div className="border-b border-gray-200 bg-gray-50 px-6 py-3 flex items-center justify-between">
+              <SkeletonPulse className="h-4 w-32" />
+              <SkeletonPulse className="h-5 w-24 rounded-full" />
+            </div>
+            <div className="p-6 space-y-5">
+              <div className="rounded-lg border border-gray-100 bg-gray-50 p-4 space-y-3">
+                <SkeletonPulse className="h-3 w-32" />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                  <SkeletonPulse className="h-9 rounded-lg" />
+                  <SkeletonPulse className="h-9 rounded-lg" />
+                  <SkeletonPulse className="h-9 w-28 rounded-lg" />
+                </div>
+              </div>
+              <div className="divide-y divide-gray-100 rounded-lg border border-gray-100 overflow-hidden">
+                {[0, 1].map((i) => (
+                  <div key={i} className="flex items-center justify-between gap-3 px-4 py-3.5">
+                    <div className="space-y-2">
+                      <SkeletonPulse className="h-4 w-32" />
+                      <SkeletonPulse className="h-3 w-44" />
+                    </div>
+                    <SkeletonPulse className="h-6 w-28 rounded-lg" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <LeadNotificationsSkeleton />
+        </div>
+      )}
       </div>
     </div>
   );
@@ -344,7 +381,7 @@ const UserDetails = ({ isTeamMember = false }: { isTeamMember?: boolean }) => {
     });
   };
 
-  if (loading) return <SkeletonView />;
+  if (loading) return <SkeletonView isTeamMember={isTeamMember} />;
 
   if (error) {
     return (
@@ -562,8 +599,12 @@ const UserDetails = ({ isTeamMember = false }: { isTeamMember?: boolean }) => {
         </div>
       </div>
 
-      {/* Team Access */}
-      <TeamAccess isTeamMember={isTeamMember} />
+      {/* Team Access + Lead Email Notifications — side by side when there's
+          room (same @7xl breakpoint as the grids above), stacked otherwise. */}
+      <div className="grid grid-cols-1 gap-5 @7xl:grid-cols-2">
+        <TeamAccess isTeamMember={isTeamMember} />
+        <LeadNotifications isTeamMember={isTeamMember} />
+      </div>
       </div>
     </div>
   );

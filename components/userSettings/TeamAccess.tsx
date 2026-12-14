@@ -99,7 +99,7 @@ export default function TeamAccess({ isTeamMember = false }: { isTeamMember?: bo
   };
 
   return (
-    <div className="rounded border border-gray-200 bg-white overflow-hidden">
+    <div className="h-full rounded border border-gray-200 bg-white overflow-hidden">
       {/* Header */}
       <div className="border-b border-gray-200 bg-gray-50 px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
