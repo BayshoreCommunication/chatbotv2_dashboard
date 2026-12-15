@@ -30,6 +30,47 @@ export interface BlogPost {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "how-ai-chatbots-capture-more-legal-leads",
+    tag: "Legal Tech",
+    title: "How AI Chatbots Capture More Legal Leads",
+    description:
+      "See how AI chatbots capture more legal leads for Florida law firms, from the first question to a booked consultation, with Go Converto's AI chatbot.",
+    author: "Go Converto Team",
+    authorRole: "Editorial Team",
+    authorBio: "",
+    initials: "GC",
+    avatarColor: "bg-blue-600",
+    date: "December 15, 2026",
+    readTime: "9 min read",
+    gradient: "from-blue-700 via-blue-600 to-blue-400",
+    image:
+      "/assets/static-blog/goconverto-how-ai-chatbots-capture-more-legal-leads.webp",
+    intro:
+      "AI chatbots capture more legal leads by answering a visitor's first question on the page, qualifying the matter through conversation, and booking the consultation before interest cools. The gain comes from engaging people who would never fill out a form, not from replacing your intake team.",
+    sections: [
+      {
+        heading: "Where Do Legal Leads Actually Disappear?",
+        body: "Four upstream website leaks—unasked questions, wrong-fit inquiries, urgent matters buried in routine queues, and unbooked slots—drain prospects long before anyone picks up a phone.",
+      },
+      {
+        heading: "How Does a Chatbot Qualify a Legal Lead Without Interrogating Anyone?",
+        body: "Conversational intake asks one question at a time tailored to personal injury, criminal defense, family law, or probate, filtering out out-of-jurisdiction matters on the spot.",
+      },
+      {
+        heading: "Florida's 2-Year Clock and Bar Ethics Opinion 24-1",
+        body: "Under Florida HB 837's two-year negligence clock and Florida Bar Ethics Opinion 24-1, compliant legal chatbots disclose AI status upfront, stay factual, flag urgent deadlines, and support instant human takeover.",
+      },
+      {
+        heading: "What Happens After the Chatbot Says Yes?",
+        body: "Booking consultations inside the chat via Google Calendar, Outlook, or Calendly turns high-intent visitors into calendar appointments paired with a finished case summary.",
+      },
+    ],
+    outro: {
+      heading: "The takeaway",
+      body: "Judge a legal chatbot by booked consultations, show rates, signed retainers, and urgent deadline escalations—not raw chat counts.",
+    },
+  },
+  {
     slug: "how-ai-shortens-the-sales-cycle-through-better-lead-qualification",
     tag: "Legal Tech",
     title: "How AI Shortens the Sales Cycle Through Better Lead Qualification",
