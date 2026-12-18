@@ -108,23 +108,20 @@ function mapApiCardToUiCard(card: ApiPaymentCard): PaymentCard {
 }
 
 /**
- * The line under an invoice's title. The trial row shows just the trial
- * period; any other row shows the period it pays for, with the invoice date
- * in front only when the period doesn't start that same day.
+ * The line under an invoice's title: the date it was created, then the date
+ * the period it covers ends (the trial's end, or the paid-for period's end).
  */
-function invoiceDateLine(inv: ApiInvoice, kind: InvoiceKind): string {
-  const date = formatUnixDate(inv.created);
-  const period = billingPeriod(inv.period_start, inv.period_end);
-  if (!period) return date;
-  if (kind === "trial") return `Trial: ${period}`;
-  return formatUnixDate(inv.period_start) === date ? period : `${date} · ${period}`;
+function invoiceDateLine(inv: ApiInvoice): string {
+  const created = formatUnixDate(inv.created);
+  const end = inv.period_end ? formatUnixDate(inv.period_end) : null;
+  return end && end !== created ? `${created} – ${end}` : created;
 }
 
 function mapApiInvoiceToUiInvoice(inv: ApiInvoice, fallbackPlanName: string): Invoice {
   const kind = invoiceKind(inv);
   return {
     id: inv.id,
-    dateLine: invoiceDateLine(inv, kind),
+    dateLine: invoiceDateLine(inv),
     date: formatUnixDate(inv.created),
     plan: inv.tier ? tierDisplayName(inv.tier) : fallbackPlanName,
     amountDue: inv.amount_due,
