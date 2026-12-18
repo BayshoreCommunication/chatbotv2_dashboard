@@ -18,6 +18,8 @@ const plans = [
       "AI lead capture",
       "Real time analytics",
       "Automated Calendly scheduling",
+      "Team member access",
+      "CRM and social integrations",
     ],
     ctaText: "Start Free Trial",
     ctaHref: "/start-free-trial",
@@ -32,9 +34,7 @@ const plans = [
     features: [
       "Everything in Professional",
       "2,500 conversations per month",
-      "Team member access",
       "Priority support and account management",
-      "CRM and social integrations",
     ],
     ctaText: "Start Free Trial",
     ctaHref: "/start-free-trial",

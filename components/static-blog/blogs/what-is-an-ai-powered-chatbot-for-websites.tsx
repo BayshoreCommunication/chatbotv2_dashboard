@@ -888,7 +888,7 @@ export default function WhatIsAnAiPoweredChatbotForWebsites() {
                         <td className="p-4 text-gray-700">$499</td>
                         <td className="p-4 text-gray-700">1,000</td>
                         <td className="p-4 text-gray-800 bg-primary/5">
-                          AI and human takeover, lead capture without forms, Calendly booking, analytics, mobile app
+                          AI and human takeover, lead capture without forms, Calendly booking, analytics, mobile app, team access, CRM and social integrations
                         </td>
                       </tr>
                       <tr className="bg-gray-50/40 hover:bg-gray-50/80 transition-colors">
@@ -897,7 +897,7 @@ export default function WhatIsAnAiPoweredChatbotForWebsites() {
                         <td className="p-4 text-gray-700">$999</td>
                         <td className="p-4 text-gray-700">2,500</td>
                         <td className="p-4 text-gray-800 bg-primary/5">
-                          Team access, CRM and social integrations, priority support, dedicated account manager
+                          Priority support, dedicated account manager
                         </td>
                       </tr>
                       <tr className="bg-white hover:bg-gray-50/80 transition-colors">

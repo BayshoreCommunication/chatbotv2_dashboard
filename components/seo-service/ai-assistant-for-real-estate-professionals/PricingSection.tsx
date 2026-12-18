@@ -82,6 +82,14 @@ export default function PricingSection() {
                   <BsCheckCircleFill className="h-4 w-4 text-[#00a8a0] shrink-0" />
                   <span>Automated calendar booking</span>
                 </li>
+                <li className="flex items-center gap-2.5">
+                  <BsCheckCircleFill className="h-4 w-4 text-[#00a8a0] shrink-0" />
+                  <span>Multi-agent team logins</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <BsCheckCircleFill className="h-4 w-4 text-[#00a8a0] shrink-0" />
+                  <span>CRM and social media connections</span>
+                </li>
               </ul>
             </div>
 
@@ -131,15 +139,7 @@ export default function PricingSection() {
                 </li>
                 <li className="flex items-center gap-2.5">
                   <BsCheckCircleFill className="h-4 w-4 text-[#00a8a0] shrink-0" />
-                  <span>Multi-agent team logins</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <BsCheckCircleFill className="h-4 w-4 text-[#00a8a0] shrink-0" />
                   <span>Priority tech support</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <BsCheckCircleFill className="h-4 w-4 text-[#00a8a0] shrink-0" />
-                  <span>CRM and social media connections</span>
                 </li>
               </ul>
             </div>

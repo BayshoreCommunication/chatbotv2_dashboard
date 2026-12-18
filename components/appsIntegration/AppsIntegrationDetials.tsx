@@ -20,11 +20,11 @@ import { BiCheckCircle, BiErrorCircle, BiLoaderAlt, BiLockAlt, BiPlus, BiX } fro
 import { FaFacebookMessenger, FaFacebookF, FaInstagram, FaWhatsapp } from "react-icons/fa";
 import { toast } from "react-hot-toast";
 
-// Apps Integration is an Advanced-plan feature (see pricing.ts) — the
+// Apps Integration is a paid-plan feature (Professional and up) (see pricing.ts) — the
 // backend enforces this on every endpoint (routers/apps_integration_router.py's
-// require_advanced_subscription), this is just the friendlier front door so a
-// Professional/trial user sees an upgrade prompt instead of a raw 403.
-const ADVANCED_TIERS = new Set(["advanced", "enterprise"]);
+// require_paid_subscription), this is just the friendlier front door so a
+// user without a paid plan sees an upgrade prompt instead of a raw 403.
+const PAID_TIERS = new Set(["professional", "advanced", "enterprise"]);
 
 // ── Facebook JS SDK (shared by every Meta Login for Business flow —
 // currently just WhatsApp Embedded Signup) ─────────────────────────────────
@@ -208,10 +208,10 @@ const OAUTH_ERROR_FALLBACK = "Failed to connect via Facebook — please try agai
 let handledOAuthRedirect: string | null = null;
 
 const AppsIntegrationDetials = () => {
-  // Advanced-plan gate — checked client-side for a friendly upgrade prompt;
+  // Paid-plan gate — checked client-side for a friendly upgrade prompt;
   // the backend enforces the real block on every endpoint regardless.
   const [checkingAccess, setCheckingAccess] = useState(true);
-  const [hasAdvancedAccess, setHasAdvancedAccess] = useState(false);
+  const [hasPlanAccess, setHasPlanAccess] = useState(false);
 
   const [connections, setConnections] = useState<ChannelConnectionSummary[]>([]);
   const [loadingConnections, setLoadingConnections] = useState(true);
@@ -271,7 +271,7 @@ const AppsIntegrationDetials = () => {
       if (cancelled) return;
       const tier = res.ok ? res.data?.subscription_tier : undefined;
       const active = res.ok ? res.data?.is_active : false;
-      setHasAdvancedAccess(!!tier && ADVANCED_TIERS.has(tier) && !!active);
+      setHasPlanAccess(!!tier && PAID_TIERS.has(tier) && !!active);
       setCheckingAccess(false);
     });
     return () => {
@@ -280,12 +280,12 @@ const AppsIntegrationDetials = () => {
   }, []);
 
   useEffect(() => {
-    if (checkingAccess || !hasAdvancedAccess) return;
+    if (checkingAccess || !hasPlanAccess) return;
     const load = async () => {
       await loadConnections();
     };
     load();
-  }, [checkingAccess, hasAdvancedAccess]);
+  }, [checkingAccess, hasPlanAccess]);
     
 
   // Picks up where the backend's OAuth callback left off: it redirects the
@@ -602,7 +602,7 @@ const AppsIntegrationDetials = () => {
     return <AppsIntegrationSkeleton />;
   }
 
-  if (!hasAdvancedAccess) {
+  if (!hasPlanAccess) {
     return (
       <div className="@container flex flex-col gap-6">
         <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -619,10 +619,10 @@ const AppsIntegrationDetials = () => {
               <BiLockAlt size={26} />
             </span>
             <div>
-              <h2 className="text-lg font-bold text-gray-900">Available on the Advanced plan</h2>
+              <h2 className="text-lg font-bold text-gray-900">Available on the Professional and Advanced plans</h2>
               <p className="mx-auto mt-1 max-w-sm text-sm text-gray-500">
-                Connect Messenger, Instagram, and WhatsApp to your AI assistant by upgrading to the
-                Advanced plan.
+                Connect Messenger, Instagram, and WhatsApp to your AI assistant by subscribing to the
+                Professional or Advanced plan.
               </p>
             </div>
             <div className="flex items-center gap-3 text-gray-300">

@@ -172,7 +172,7 @@ const jsonLd = {
           "acceptedAnswer": {
             "@type": "Answer",
             "text":
-              "Most do. Go Converto offers CRM and social media integrations on its Advanced plan, and custom integrations on Enterprise.",
+              "Most do. Go Converto offers CRM and social media integrations on its Professional and Advanced plans, and custom integrations on Enterprise.",
           },
         },
         {
@@ -299,7 +299,7 @@ export default function AiLeadGenerationChatbotsForB2bBusinesses() {
     },
     {
       q: "Can AI chatbots integrate with CRM?",
-      a: "Most do. Go Converto offers CRM and social media integrations on its Advanced plan, and custom integrations on Enterprise.",
+      a: "Most do. Go Converto offers CRM and social media integrations on its Professional and Advanced plans, and custom integrations on Enterprise.",
     },
     {
       q: "How long does chatbot setup take?",

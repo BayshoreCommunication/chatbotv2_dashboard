@@ -104,6 +104,8 @@ const plans = [
       "Human takeover",
       "Conversational case intake",
       "Consultation scheduling",
+      "Multiple team members",
+      "Case management integrations",
     ],
     ctaText: "Start free trial",
     ctaHref: "/start-free-trial",
@@ -120,9 +122,7 @@ const plans = [
     features: [
       "Everything in Professional",
       "Up to 2,500 conversations per month",
-      "Multiple team members",
       "Priority support",
-      "Case management integrations",
     ],
     ctaText: "Start free trial",
     ctaHref: "/start-free-trial",
