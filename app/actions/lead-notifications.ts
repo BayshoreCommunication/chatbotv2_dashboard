@@ -11,7 +11,6 @@ export type LeadNotificationEmail = {
   id: string;
   email: string;
   verified: boolean;
-  enabled: boolean;
   created_at: string;
 };
 
@@ -27,7 +26,6 @@ export type LeadNotificationSettings = {
   /** False when the company isn't on the Advanced plan — show an upgrade prompt. */
   available: boolean;
   owner_email: string;
-  owner_enabled: boolean;
   emails: LeadNotificationEmail[];
   pending: LeadNotificationPending[];
   max_emails: number;
@@ -94,13 +92,6 @@ export async function getLeadNotificationSettingsAction() {
   return apiFetch<LeadNotificationSettings>("", { method: "GET" });
 }
 
-export async function setOwnerLeadEmailEnabledAction(enabled: boolean) {
-  return apiFetch<{ ok: boolean; owner_enabled: boolean }>("/owner", {
-    method: "PATCH",
-    body: JSON.stringify({ enabled }),
-  });
-}
-
 /** "Add": emails the address a confirmation link. It's pending until opened. */
 export async function inviteLeadNotificationEmailAction(email: string) {
   return apiFetch<LeadNotificationPending>("/emails/invite", {
@@ -140,11 +131,4 @@ export async function verifyLeadEmailLinkAction(
 
 export async function removeLeadNotificationEmailAction(id: string) {
   return apiFetch<null>(`/emails/${id}`, { method: "DELETE" });
-}
-
-export async function setLeadNotificationEmailEnabledAction(id: string, enabled: boolean) {
-  return apiFetch<LeadNotificationEmail>(`/emails/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify({ enabled }),
-  });
 }

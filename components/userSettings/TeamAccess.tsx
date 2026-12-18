@@ -102,7 +102,16 @@ export default function TeamAccess({
     try {
       const res = await addTeamMemberAction(e, role);
       if (!res.ok) { toast.error(res.error ?? "Failed to add member."); return; }
-      if (res.data) setMembers((prev) => [...prev, res.data!]);
+      // Re-adding someone whose invite link expired resends it to the same
+      // record, so replace that row instead of adding a duplicate.
+      if (res.data) {
+        const added = res.data;
+        setMembers((prev) =>
+          prev.some((m) => m.id === added.id)
+            ? prev.map((m) => (m.id === added.id ? added : m))
+            : [...prev, added]
+        );
+      }
       setEmail("");
       setRole("member");
       toast.success(`Verification email sent to ${e}.`);
