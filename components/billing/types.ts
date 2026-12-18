@@ -15,6 +15,8 @@ export type Invoice = {
   kind: InvoiceKind;
   /** Human-readable billing period, e.g. "Jun 1 – Jun 30, 2025" */
   period: string | null;
+  /** The date line shown under the row title — the date only when it adds something. */
+  dateLine: string;
   hostedInvoiceUrl?: string | null;
   invoicePdf?: string | null;
 };
