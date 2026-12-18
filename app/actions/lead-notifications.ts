@@ -15,12 +15,21 @@ export type LeadNotificationEmail = {
   created_at: string;
 };
 
+/** Invited by link, not confirmed yet — no lead emails go here until it is. */
+export type LeadNotificationPending = {
+  id: string;
+  email: string;
+  expires_at: string;
+  sent_at: string;
+};
+
 export type LeadNotificationSettings = {
   /** False when the company isn't on the Advanced plan — show an upgrade prompt. */
   available: boolean;
   owner_email: string;
   owner_enabled: boolean;
   emails: LeadNotificationEmail[];
+  pending: LeadNotificationPending[];
   max_emails: number;
 };
 
@@ -92,20 +101,41 @@ export async function setOwnerLeadEmailEnabledAction(enabled: boolean) {
   });
 }
 
-/** Adding an email, step 1: emails it a 6-digit code. Nothing is saved yet. */
-export async function sendLeadNotificationOtpAction(email: string) {
-  return apiFetch<{ ok: boolean; email: string; expires_in_minutes: number }>(
-    "/emails/send-otp",
-    { method: "POST", body: JSON.stringify({ email }) },
-  );
+/** "Add": emails the address a confirmation link. It's pending until opened. */
+export async function inviteLeadNotificationEmailAction(email: string) {
+  return apiFetch<LeadNotificationPending>("/emails/invite", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
 }
 
-/** Adding an email, step 2: the right code saves it (verified and switched on). */
-export async function verifyLeadNotificationOtpAction(email: string, otp: string) {
-  return apiFetch<LeadNotificationEmail>("/emails/verify", {
-    method: "POST",
-    body: JSON.stringify({ email, otp }),
-  });
+/** Withdraw an invite before it's confirmed — its link stops working. */
+export async function cancelLeadNotificationInviteAction(id: string) {
+  return apiFetch<null>(`/pending/${id}`, { method: "DELETE" });
+}
+
+/** Public: the recipient opened the link from their email (no sign-in). */
+export async function verifyLeadEmailLinkAction(
+  token: string,
+): Promise<ActionResponse<{ email: string; company_name: string; already_verified: boolean }>> {
+  try {
+    const res = await fetch(`${API_URL}/api/v1/lead-notifications/verify-link`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: typeof body?.detail === "string" ? body.detail : "This link is invalid or has expired.",
+      };
+    }
+    return { ok: true, data: body };
+  } catch {
+    return { ok: false, error: "Network error. Please try again." };
+  }
 }
 
 export async function removeLeadNotificationEmailAction(id: string) {

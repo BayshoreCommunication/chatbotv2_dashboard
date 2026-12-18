@@ -18,6 +18,8 @@ declare module "next-auth" {
     team_member_email?: string | null;
     /** The team member's display name */
     team_member_name?: string | null;
+    /** "admin" or "member" for team-member sessions; null for the owner */
+    team_role?: string | null;
   }
 
   interface Session {
@@ -31,6 +33,7 @@ declare module "next-auth" {
       is_team_member: boolean;
       team_member_email: string | null;
       team_member_name: string | null;
+      team_role: string | null;
       avatar?: string | null;
     };
   }
@@ -47,5 +50,6 @@ declare module "next-auth/jwt" {
     is_team_member?: boolean;
     team_member_email?: string | null;
     team_member_name?: string | null;
+    team_role?: string | null;
   }
 }

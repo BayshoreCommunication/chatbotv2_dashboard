@@ -66,6 +66,7 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
             is_team_member:       isTeamMember,
             team_member_email:    data.team_member_email ?? null,
             team_member_name:     data.team_member_name ?? null,
+            team_role:            data.team_role ?? null,
           };
         } catch (error) {
           if (error instanceof LoginError) throw error;
@@ -116,6 +117,7 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
             is_team_member:       isTeamMember,
             team_member_email:    data.team_member_email ?? null,
             team_member_name:     data.team_member_name ?? null,
+            team_role:            data.team_role ?? null,
           };
         } catch (error) {
           if (error instanceof LoginError) throw error;
@@ -140,6 +142,7 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
         token.is_team_member       = user.is_team_member ?? false;
         token.team_member_email    = user.team_member_email ?? null;
         token.team_member_name     = user.team_member_name ?? null;
+        token.team_role            = user.team_role ?? null;
         return token;
       }
 
@@ -162,6 +165,8 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
             if (data?.access_token) {
               token.accessToken         = data.access_token;
               token.accessTokenIssuedAt = Date.now();
+              // Picks up a promotion/demotion by the owner or an admin.
+              if (token.is_team_member && data.team_role) token.team_role = data.team_role;
             }
           }
         } catch {
@@ -181,6 +186,7 @@ export const { auth, signIn, signOut, handlers } = NextAuth({
       session.user.is_team_member       = (token.is_team_member as boolean) ?? false;
       session.user.team_member_email    = (token.team_member_email as string | null) ?? null;
       session.user.team_member_name     = (token.team_member_name as string | null) ?? null;
+      session.user.team_role            = (token.team_role as string | null) ?? null;
       return session;
     },
   },

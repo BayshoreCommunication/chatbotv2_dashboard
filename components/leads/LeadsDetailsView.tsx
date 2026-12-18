@@ -87,7 +87,7 @@ function MessageCell({ message }: { message: string }) {
   );
 }
 
-const LeadsDetailsView = ({ isTeamMember = false }: { isTeamMember?: boolean }) => {
+const LeadsDetailsView = () => {
   const searchParams = useSearchParams();
   const highlightedLeadId = searchParams.get("leadId");
 
@@ -280,15 +280,13 @@ const LeadsDetailsView = ({ isTeamMember = false }: { isTeamMember?: boolean }) 
             </p>
           </div>
           <div className="flex items-center gap-3">
-            {!isTeamMember && (
-              <Link
-                href="/user-settings#lead-notifications"
-                className="flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                <BiEnvelope size={18} />
-                Lead Emails
-              </Link>
-            )}
+            <Link
+              href="/user-settings#lead-notifications"
+              className="flex items-center gap-2 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              <BiEnvelope size={18} />
+              Lead Emails
+            </Link>
             <button
               onClick={fetchLeads}
               disabled={loading}

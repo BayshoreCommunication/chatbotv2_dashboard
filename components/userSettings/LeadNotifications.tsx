@@ -1,55 +1,20 @@
 "use client";
 
 import {
+  cancelLeadNotificationInviteAction,
   getLeadNotificationSettingsAction,
+  inviteLeadNotificationEmailAction,
   removeLeadNotificationEmailAction,
-  sendLeadNotificationOtpAction,
-  setLeadNotificationEmailEnabledAction,
-  setOwnerLeadEmailEnabledAction,
-  verifyLeadNotificationOtpAction,
   type LeadNotificationEmail,
+  type LeadNotificationPending,
   type LeadNotificationSettings,
 } from "@/app/actions/lead-notifications";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { BiEnvelope, BiEnvelopeOpen, BiLockAlt, BiTrash, BiX } from "react-icons/bi";
+import { useEffect, useState } from "react";
+import { BiEnvelope, BiLockAlt, BiX } from "react-icons/bi";
 import { toast } from "react-toastify";
 
 // ── Small pieces ──────────────────────────────────────────────────────────────
-
-function Switch({
-  checked,
-  onChange,
-  disabled,
-  label,
-}: {
-  checked: boolean;
-  onChange: () => void;
-  disabled?: boolean;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      title={checked ? "Receiving lead emails" : "Not receiving lead emails"}
-      onClick={onChange}
-      disabled={disabled}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:opacity-50 ${
-        checked ? "bg-primary" : "bg-gray-300"
-      }`}
-    >
-      <span
-        className={`h-4 w-4 rounded-full bg-white shadow transition-transform ${
-          checked ? "translate-x-4" : "translate-x-0"
-        }`}
-      />
-    </button>
-  );
-}
 
 function Badge({ tone, children }: { tone: "green" | "yellow" | "gray"; children: string }) {
   const cls = {
@@ -68,25 +33,12 @@ function Badge({ tone, children }: { tone: "green" | "yellow" | "gray"; children
 
 function EmailRow({
   entry,
-  onChange,
   onRemoved,
 }: {
   entry: LeadNotificationEmail;
-  onChange: (next: LeadNotificationEmail) => void;
   onRemoved: (id: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
-
-  const toggle = async () => {
-    setBusy(true);
-    const res = await setLeadNotificationEmailEnabledAction(entry.id, !entry.enabled);
-    setBusy(false);
-    if (!res.ok || !res.data) {
-      toast.error(res.error ?? "Couldn't update this email.");
-      return;
-    }
-    onChange(res.data);
-  };
 
   const remove = async () => {
     setBusy(true);
@@ -97,6 +49,7 @@ function EmailRow({
       return;
     }
     onRemoved(entry.id);
+    toast.success(`${entry.email} successfully removed.`);
   };
 
   return (
@@ -106,246 +59,66 @@ function EmailRow({
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <Badge tone="green">Verified</Badge>
-        <Switch
-          checked={entry.enabled}
-          onChange={() => void toggle()}
-          disabled={busy}
-          label={`Send lead emails to ${entry.email}`}
-        />
         <button
           type="button"
           onClick={() => void remove()}
           disabled={busy}
           title="Remove email"
           aria-label={`Remove ${entry.email}`}
-          className="rounded p-1 text-gray-400 transition-colors hover:text-red-600 disabled:opacity-30"
+          className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
         >
-          <BiTrash size={16} />
+          <BiX size={14} />
+          {busy ? "…" : "Remove"}
         </button>
       </div>
     </div>
   );
 }
 
-// ── Verification popup ────────────────────────────────────────────────────────
+// ── One invited address, waiting for its link to be opened ──────────────────
 
-const OTP_LENGTH = 6;
-const RESEND_COOLDOWN_SECONDS = 60; // matches the backend's resend cooldown
-
-/** Six digit boxes driven by one invisible input, so typing, backspace,
- *  paste and the phone's "from Messages/Mail" autofill all just work. */
-function OtpBoxes({
-  value,
-  onChange,
-  disabled,
-  invalid,
+function PendingRow({
+  entry,
+  onCancelled,
 }: {
-  value: string;
-  onChange: (next: string) => void;
-  disabled?: boolean;
-  invalid?: boolean;
+  entry: LeadNotificationPending;
+  onCancelled: (id: string) => void;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [focused, setFocused] = useState(true);
-  const activeIndex = Math.min(value.length, OTP_LENGTH - 1);
+  const [busy, setBusy] = useState(false);
+
+  const cancel = async () => {
+    setBusy(true);
+    const res = await cancelLeadNotificationInviteAction(entry.id);
+    setBusy(false);
+    if (!res.ok) {
+      toast.error(res.error ?? "Couldn't cancel this invite.");
+      return;
+    }
+    onCancelled(entry.id);
+    toast.success(`${entry.email} successfully removed.`);
+  };
 
   return (
-    <div className="relative" onClick={() => inputRef.current?.focus()}>
-      <input
-        ref={inputRef}
-        type="text"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        autoFocus
-        maxLength={OTP_LENGTH}
-        value={value}
-        disabled={disabled}
-        aria-label="Verification code"
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH))}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        className="absolute inset-0 h-full w-full cursor-text text-transparent caret-transparent opacity-0"
-      />
-      <div className="grid grid-cols-6 gap-2 sm:gap-2.5" aria-hidden="true">
-        {Array.from({ length: OTP_LENGTH }, (_, i) => {
-          const digit = value[i] ?? "";
-          const isActive = focused && !disabled && i === activeIndex;
-          return (
-            <div
-              key={i}
-              className={`flex h-12 items-center justify-center rounded-xl border-2 text-xl font-bold text-gray-900 transition-all sm:h-14 ${
-                invalid
-                  ? "border-red-300 bg-red-50"
-                  : isActive
-                    ? "border-primary bg-white ring-4 ring-primary/10"
-                    : digit
-                      ? "border-gray-300 bg-white"
-                      : "border-gray-200 bg-gray-50"
-              } ${disabled ? "opacity-60" : ""}`}
-            >
-              {digit ||
-                (isActive && <span className="h-6 w-0.5 animate-pulse rounded bg-gray-900" />)}
-            </div>
-          );
-        })}
+    <div className="flex items-center justify-between gap-3 px-4 py-3.5 bg-white">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-gray-900">{entry.email}</p>
+        <p className="truncate text-xs text-gray-400">Waiting for the link in the email to be opened</p>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <Badge tone="yellow">Pending</Badge>
+        <button
+          type="button"
+          onClick={() => void cancel()}
+          disabled={busy}
+          title="Remove (cancels the invite)"
+          aria-label={`Remove ${entry.email}`}
+          className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+        >
+          <BiX size={14} />
+          {busy ? "…" : "Remove"}
+        </button>
       </div>
     </div>
-  );
-}
-
-function VerifyEmailModal({
-  email,
-  onVerified,
-  onClose,
-}: {
-  email: string;
-  onVerified: (entry: LeadNotificationEmail) => void;
-  onClose: () => void;
-}) {
-  const [otp, setOtp] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [resending, setResending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
-
-  // Resend countdown — the code was just sent when the popup opened.
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [cooldown]);
-
-  const close = useCallback(() => {
-    if (!busy) onClose();
-  }, [busy, onClose]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [close]);
-
-  const verify = async (code: string) => {
-    if (code.length !== OTP_LENGTH || busy) return;
-    setBusy(true);
-    setError(null);
-    const res = await verifyLeadNotificationOtpAction(email, code);
-    setBusy(false);
-    if (!res.ok || !res.data) {
-      setError(res.error ?? "Couldn't verify the code.");
-      setOtp("");
-      return;
-    }
-    onVerified(res.data);
-  };
-
-  const handleChange = (next: string) => {
-    setOtp(next);
-    if (error) setError(null);
-    // Submit on its own once all six digits are in.
-    if (next.length === OTP_LENGTH) void verify(next);
-  };
-
-  const resend = async () => {
-    setResending(true);
-    setError(null);
-    const res = await sendLeadNotificationOtpAction(email);
-    setResending(false);
-    if (!res.ok) {
-      setError(res.error ?? "Couldn't send a new code.");
-      return;
-    }
-    setOtp("");
-    setCooldown(RESEND_COOLDOWN_SECONDS);
-    toast.success(`New code sent to ${email}.`);
-  };
-
-  return (
-    <>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
-        onClick={close}
-      />
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4"
-      >
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="verify-lead-email-title"
-          className="pointer-events-auto relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl sm:p-8"
-        >
-          <button
-            type="button"
-            onClick={close}
-            disabled={busy}
-            aria-label="Close"
-            className="absolute right-4 top-4 rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50"
-          >
-            <BiX className="h-5 w-5" />
-          </button>
-
-          <div className="mb-6 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-              <BiEnvelopeOpen className="h-8 w-8 text-primary-dark" />
-            </div>
-            <h2 id="verify-lead-email-title" className="text-xl font-bold text-gray-900">
-              Verify email address
-            </h2>
-            <p className="mt-2 text-sm text-gray-500">Enter the 6-digit code we sent to</p>
-            <p className="mx-auto mt-2 inline-block max-w-full break-all rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-800">
-              {email}
-            </p>
-          </div>
-
-          <div className="space-y-4">
-            <OtpBoxes value={otp} onChange={handleChange} disabled={busy} invalid={!!error} />
-
-            {error && (
-              <div className="rounded-lg bg-red-50 px-4 py-2.5 text-center text-sm font-medium text-red-600">
-                {error}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => void verify(otp)}
-              disabled={busy || otp.length !== OTP_LENGTH}
-              className="w-full rounded-xl bg-thunder-black px-4 py-3 text-sm font-bold text-white shadow-lg shadow-thunder-black/20 transition-all hover:-translate-y-0.5 hover:bg-thunder-black/90 active:scale-[0.98] disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
-            >
-              {busy ? "Verifying…" : "Verify & Add"}
-            </button>
-
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-gray-400">Code expires in 10 minutes</span>
-              {cooldown > 0 ? (
-                <span className="font-mono text-gray-400">
-                  Resend in 0:{String(cooldown).padStart(2, "0")}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void resend()}
-                  disabled={resending || busy}
-                  className="font-semibold text-primary-dark hover:text-primary disabled:opacity-50"
-                >
-                  {resending ? "Sending…" : "Resend code"}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </motion.div>
-    </>
   );
 }
 
@@ -403,18 +176,16 @@ export function LeadNotificationsSkeleton() {
 /** Anchor the Leads page's "Lead Emails" button links to. */
 const SECTION_ID = "lead-notifications";
 
-export default function LeadNotifications({ isTeamMember = false }: { isTeamMember?: boolean }) {
+// Open to the owner and every team member (admin or not) — the backend allows
+// all of them (routers/lead_notification_router.py).
+export default function LeadNotifications() {
   const [settings, setSettings] = useState<LeadNotificationSettings | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [email, setEmail] = useState("");
   const [adding, setAdding] = useState(false);
-  /** The address waiting for its code — the popup is open while this is set. */
-  const [verifying, setVerifying] = useState<string | null>(null);
-  const [ownerBusy, setOwnerBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isTeamMember) return;
     let cancelled = false;
     getLeadNotificationSettingsAction().then((res) => {
       if (cancelled) return;
@@ -424,7 +195,7 @@ export default function LeadNotifications({ isTeamMember = false }: { isTeamMemb
     return () => {
       cancelled = true;
     };
-  }, [isTeamMember]);
+  }, []);
 
   // Arriving from the Leads page's "Lead Emails" button
   // (/user-settings#lead-notifications): the browser's own jump-to-#hash runs
@@ -444,33 +215,20 @@ export default function LeadNotifications({ isTeamMember = false }: { isTeamMemb
     };
   }, [settings]);
 
-  if (isTeamMember || loadFailed) return null;
+  if (loadFailed) return null;
   if (!settings) return <LeadNotificationsSkeleton />;
 
-  const { available, owner_email, owner_enabled, emails, max_emails } = settings;
-  const atLimit = emails.length >= max_emails;
-  const nobodyReceives =
-    available && !owner_enabled && !emails.some((e) => e.verified && e.enabled);
-
-  const updateEntry = (next: LeadNotificationEmail) =>
-    setSettings((s) =>
-      s ? { ...s, emails: s.emails.map((e) => (e.id === next.id ? next : e)) } : s,
-    );
+  const { available, owner_email, emails, max_emails } = settings;
+  const pending = settings.pending ?? [];
+  // Waiting invites hold a slot too (the backend counts them the same way).
+  const usedSlots = emails.length + pending.length;
+  const atLimit = usedSlots >= max_emails;
 
   const removeEntry = (id: string) =>
     setSettings((s) => (s ? { ...s, emails: s.emails.filter((e) => e.id !== id) } : s));
 
-  const toggleOwner = async () => {
-    setOwnerBusy(true);
-    const res = await setOwnerLeadEmailEnabledAction(!owner_enabled);
-    setOwnerBusy(false);
-    if (!res.ok || !res.data) {
-      toast.error(res.error ?? "Couldn't update your account email.");
-      return;
-    }
-    const enabled = res.data.owner_enabled;
-    setSettings((s) => (s ? { ...s, owner_enabled: enabled } : s));
-  };
+  const removePending = (id: string) =>
+    setSettings((s) => (s ? { ...s, pending: (s.pending ?? []).filter((p) => p.id !== id) } : s));
 
   const handleAdd = async () => {
     setError(null);
@@ -479,23 +237,23 @@ export default function LeadNotifications({ isTeamMember = false }: { isTeamMemb
       setError("Enter a valid email address.");
       return;
     }
-    // Nothing is saved yet — this only emails the code. The popup's
-    // "Verify & Add" is what adds the address.
+    // This only emails a confirmation link. The address is added — and starts
+    // receiving lead emails — once someone opens that link.
     setAdding(true);
-    const res = await sendLeadNotificationOtpAction(value);
+    const res = await inviteLeadNotificationEmailAction(value);
     setAdding(false);
     if (!res.ok || !res.data) {
-      setError(res.error ?? "Couldn't send a code to this email.");
+      setError(res.error ?? "Couldn't send a link to this email.");
       return;
     }
-    setVerifying(res.data.email);
-  };
-
-  const handleVerified = (added: LeadNotificationEmail) => {
-    setSettings((s) => (s ? { ...s, emails: [...s.emails, added] } : s));
+    const invite = res.data;
+    setSettings((s) =>
+      s
+        ? { ...s, pending: [...(s.pending ?? []).filter((p) => p.email !== invite.email), invite] }
+        : s,
+    );
     setEmail("");
-    setVerifying(null);
-    toast.success(`${added.email} added. New leads will be emailed there too.`);
+    toast.success(`Confirmation link sent to ${invite.email}.`);
   };
 
   return (
@@ -515,7 +273,7 @@ export default function LeadNotifications({ isTeamMember = false }: { isTeamMemb
         </div>
         {available ? (
           <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600">
-            {emails.length} / {max_emails} extra emails
+            {usedSlots} / {max_emails} extra emails
           </span>
         ) : (
           <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary-dark">
@@ -537,14 +295,6 @@ export default function LeadNotifications({ isTeamMember = false }: { isTeamMemb
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Badge tone="gray">Account email</Badge>
-              {available && (
-                <Switch
-                  checked={owner_enabled}
-                  onChange={() => void toggleOwner()}
-                  disabled={ownerBusy}
-                  label={`Send lead emails to ${owner_email}`}
-                />
-              )}
             </div>
           </div>
 
@@ -553,18 +303,15 @@ export default function LeadNotifications({ isTeamMember = false }: { isTeamMemb
               <EmailRow
                 key={entry.id}
                 entry={entry}
-                onChange={updateEntry}
                 onRemoved={removeEntry}
               />
             ))}
-        </div>
 
-        {nobodyReceives && (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-700">
-            Every address is switched off, so nobody will be emailed about new leads. They
-            still appear on your Leads page.
-          </p>
-        )}
+          {available &&
+            pending.map((entry) => (
+              <PendingRow key={entry.id} entry={entry} onCancelled={removePending} />
+            ))}
+        </div>
 
         {available && (
           <div className="rounded-lg border border-gray-100 bg-gray-50 p-4 space-y-3">
@@ -587,18 +334,18 @@ export default function LeadNotifications({ isTeamMember = false }: { isTeamMemb
                 disabled={adding || atLimit}
                 className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50 whitespace-nowrap"
               >
-                {adding ? "Adding…" : "Add"}
+                {adding ? "Sending…" : "Add"}
               </button>
             </div>
             {atLimit ? (
               <p className="text-xs text-amber-600">
-                You&apos;ve added the maximum of {max_emails} emails. Remove one to add another.
+                You&apos;ve reached the maximum of {max_emails} emails (pending ones included). Remove one to add another.
               </p>
             ) : error ? (
               <p className="text-xs text-red-600">{error}</p>
             ) : (
               <p className="text-xs text-gray-500">
-                We&apos;ll email a code to verify the address before it&apos;s added.
+                We&apos;ll email a confirmation link. Once it&apos;s opened, the address is added and starts receiving new leads.
               </p>
             )}
           </div>
@@ -611,8 +358,8 @@ export default function LeadNotifications({ isTeamMember = false }: { isTeamMemb
                 <BiLockAlt size={18} />
               </span>
               <p className="text-sm text-gray-600">
-                Send new leads to up to {max_emails} more emails, such as your sales team, and
-                choose which addresses receive them. Available on the Advanced plan.
+                Send new leads to up to {max_emails} more emails, such as your sales team.
+                Available on the Advanced plan.
               </p>
             </div>
             <Link
@@ -625,16 +372,6 @@ export default function LeadNotifications({ isTeamMember = false }: { isTeamMemb
         )}
       </div>
 
-      <AnimatePresence>
-        {verifying && (
-          <VerifyEmailModal
-            key={verifying}
-            email={verifying}
-            onVerified={handleVerified}
-            onClose={() => setVerifying(null)}
-          />
-        )}
-      </AnimatePresence>
     </div>
   );
 }

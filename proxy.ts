@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { auth } from "./auth";
 import { fetchUserProfile, fetchUserProfileWithStatus } from "./lib/fetchUserProfile";
+import { isRestrictedTeamMember } from "./lib/teamRole";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -29,6 +30,7 @@ export async function proxy(request: NextRequest) {
     "/cookie-policy",
     "/accept-invite",
     "/verify-team-access",
+    "/verify-lead-email",
     "/user-guide",
     "/ai-chatbot-law-firm-website",
     "/ai-assistant-for-real-estate-professionals",
@@ -140,13 +142,11 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    // Billing belongs to the account owner. A team member's session carries
-    // the owner's id, so keep them off the billing/checkout pages entirely
-    // (the API refuses them too — this just gives a clear message).
-    const isTeamMember =
-      (session.user as { is_team_member?: boolean }).is_team_member === true;
+    // Billing belongs to the account owner and admins. A plain team member's
+    // session carries the owner's id, so keep them off the billing/checkout
+    // pages entirely (the API refuses them too — this just gives a clear message).
     if (
-      isTeamMember &&
+      isRestrictedTeamMember(session.user) &&
       ["/billing", "/checkout"].some(
         (path) => pathname === path || pathname.startsWith(path + "/"),
       )

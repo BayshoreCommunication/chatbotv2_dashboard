@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { isRestrictedTeamMember } from "@/lib/teamRole";
 import LayoutWrapper from "@/components/layout/LayoutWrapper";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -46,7 +47,8 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }>) {
   const session = await auth();
-  const isTeamMember = session?.user?.is_team_member ?? false;
+  // Admins get the owner's full access; only plain members are restricted.
+  const isTeamMember = isRestrictedTeamMember(session?.user);
 
   return (
     <div

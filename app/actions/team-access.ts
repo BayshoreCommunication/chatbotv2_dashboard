@@ -6,6 +6,8 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "https://api.bayshorecommunication.com";
 
 export type TeamMemberStatus = "pending" | "active" | "inactive" | "revoked";
+/** admin = owner-level access incl. billing + team management; member = dashboard only */
+export type TeamMemberRole = "admin" | "member";
 
 export interface TeamMember {
   id: string;
@@ -13,6 +15,7 @@ export interface TeamMember {
   name: string;
   email: string;
   status: TeamMemberStatus;
+  role: TeamMemberRole;
   created_at: string;
   updated_at: string;
 }
@@ -49,10 +52,10 @@ async function parseError(res: Response, fallback: string): Promise<string> {
   return fallback;
 }
 
-// POST /api/v1/team-access — owner adds a member
+// POST /api/v1/team-access — owner or admin adds a member
 export async function addTeamMemberAction(
-  name: string,
-  email: string
+  email: string,
+  role: TeamMemberRole = "member"
 ): Promise<ActionResponse<TeamMember>> {
   const token = await getToken();
   if (!token) return { ok: false, error: "Not authenticated." };
@@ -61,7 +64,7 @@ export async function addTeamMemberAction(
     const res = await fetch(`${API_URL}/api/v1/team-access`, {
       method: "POST",
       headers: authHeader(token),
-      body: JSON.stringify({ name, email }),
+      body: JSON.stringify({ email, role }),
     });
     if (!res.ok)
       return { ok: false, error: await parseError(res, "Failed to add team member.") };
@@ -114,6 +117,28 @@ export async function toggleTeamMemberAction(
   }
 }
 
+// PATCH /api/v1/team-access/{id}/role — make someone an admin or a member
+export async function changeTeamMemberRoleAction(
+  id: string,
+  role: TeamMemberRole
+): Promise<ActionResponse> {
+  const token = await getToken();
+  if (!token) return { ok: false, error: "Not authenticated." };
+
+  try {
+    const res = await fetch(`${API_URL}/api/v1/team-access/${id}/role`, {
+      method: "PATCH",
+      headers: authHeader(token),
+      body: JSON.stringify({ role }),
+    });
+    if (!res.ok)
+      return { ok: false, error: await parseError(res, "Failed to change role.") };
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "An unexpected error occurred." };
+  }
+}
+
 // DELETE /api/v1/team-access/{id} — revoke access permanently
 export async function revokeTeamMemberAction(id: string): Promise<ActionResponse> {
   const token = await getToken();
@@ -127,6 +152,49 @@ export async function revokeTeamMemberAction(id: string): Promise<ActionResponse
     if (!res.ok)
       return { ok: false, error: await parseError(res, "Failed to revoke access.") };
     return { ok: true };
+  } catch {
+    return { ok: false, error: "An unexpected error occurred." };
+  }
+}
+
+// GET /api/v1/team-access/owner — the account owner, shown above the team list
+export async function getTeamOwnerAction(): Promise<
+  ActionResponse<{ email: string; company_name: string }>
+> {
+  const token = await getToken();
+  if (!token) return { ok: false, error: "Not authenticated." };
+
+  try {
+    const res = await fetch(`${API_URL}/api/v1/team-access/owner`, {
+      method: "GET",
+      headers: authHeader(token),
+      cache: "no-store",
+    });
+    if (!res.ok)
+      return { ok: false, error: await parseError(res, "Failed to load the owner.") };
+    return { ok: true, data: await res.json() };
+  } catch {
+    return { ok: false, error: "An unexpected error occurred." };
+  }
+}
+
+// POST /api/v1/team-access/remove-owner — an admin removes the owner. The
+// first admin in the team list becomes the new owner; if that's the caller,
+// their team session has ended and they sign in again.
+export async function removeOwnerAction(): Promise<
+  ActionResponse<{ new_owner_email: string; you_are_new_owner: boolean }>
+> {
+  const token = await getToken();
+  if (!token) return { ok: false, error: "Not authenticated." };
+
+  try {
+    const res = await fetch(`${API_URL}/api/v1/team-access/remove-owner`, {
+      method: "POST",
+      headers: authHeader(token),
+    });
+    if (!res.ok)
+      return { ok: false, error: await parseError(res, "Failed to remove the owner.") };
+    return { ok: true, data: await res.json() };
   } catch {
     return { ok: false, error: "An unexpected error occurred." };
   }
