@@ -6,8 +6,6 @@ export interface PricingPlan {
   description: string;
   features: string[];
   recommended?: boolean;
-  stripePriceIdMonthly: string;
-  stripePriceIdYearly: string;
   /** True for custom-priced plans with no fixed Stripe price — contact sales instead of checkout. */
   isCustomPricing?: boolean;
   /** Days of free trial before the first real charge — undefined means no trial. */
@@ -33,8 +31,6 @@ export const pricingPlans: PricingPlan[] = [
       "Team member access — invite your team",
       "Social media & CRM integrations",
     ],
-    stripePriceIdMonthly: "price_1RyxVtFS3P7wS29b940JDA7E",
-    stripePriceIdYearly: "price_1SRPfGFS3P7wS29b1LEGA6HR",
     trialDays: 14,
   },
   {
@@ -50,8 +46,6 @@ export const pricingPlans: PricingPlan[] = [
       "Dedicated account manager",
     ],
     recommended: true,
-    stripePriceIdMonthly: "price_1RyxUsFS3P7wS29bjiaTZag4",
-    stripePriceIdYearly: "price_1SRPh0FS3P7wS29bfAjG9QGZ",
     trialDays: 14,
   },
   {
@@ -68,8 +62,6 @@ export const pricingPlans: PricingPlan[] = [
       "Works for any business or industry",
       "Custom SLA & onboarding",
     ],
-    stripePriceIdMonthly: "",
-    stripePriceIdYearly: "",
     isCustomPricing: true,
   },
 ];
