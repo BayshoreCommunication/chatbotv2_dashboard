@@ -23,7 +23,7 @@ export type LeadNotificationPending = {
 };
 
 export type LeadNotificationSettings = {
-  /** False when the company isn't on the Advanced plan — show an upgrade prompt. */
+  /** False when the company isn't on a Professional or Advanced plan — show an upgrade prompt. */
   available: boolean;
   owner_email: string;
   emails: LeadNotificationEmail[];

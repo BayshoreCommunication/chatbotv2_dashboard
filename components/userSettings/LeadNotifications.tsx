@@ -277,7 +277,7 @@ export default function LeadNotifications() {
           </span>
         ) : (
           <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary-dark">
-            Advanced plan
+            Professional plan
           </span>
         )}
       </div>
@@ -359,14 +359,14 @@ export default function LeadNotifications() {
               </span>
               <p className="text-sm text-gray-600">
                 Send new leads to up to {max_emails} more emails, such as your sales team.
-                Available on the Advanced plan.
+                Available on the Professional and Advanced plans.
               </p>
             </div>
             <Link
               href="/pricing"
               className="shrink-0 rounded-lg bg-thunder-black px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-thunder-black/90"
             >
-              Upgrade to Advanced
+              Upgrade to Professional
             </Link>
           </div>
         )}
