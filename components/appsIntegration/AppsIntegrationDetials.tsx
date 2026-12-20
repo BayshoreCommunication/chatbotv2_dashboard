@@ -106,13 +106,17 @@ function whatsAppPrefillFrom(page?: ChannelConnectionSummary) {
 
 // WhatsApp Embedded Signup posts a window "message" event partway through
 // the popup flow (event "WA_EMBEDDED_SIGNUP", data.event "FINISH") carrying
-// the phone_number_id/waba_id Meta's own wizard just created or picked —
+// the phone number and account IDs Meta's own wizard just created or picked —
 // this is Meta's documented way to hand those back, there's no API call to
 // look them up afterward.
 interface WhatsAppSignupFinishData {
-  // Missing on the WhatsApp Business app (QR code) flow's finish event.
   phone_number_id?: string;
-  waba_id: string;
+  // Embedded Signup v5 renamed waba_id to messaging_account_ids (same IDs);
+  // waba_id is what v4 and older send.
+  messaging_account_ids?: string[];
+  waba_id?: string;
+  // v5: true when a WhatsApp Business app (QR code) number was connected.
+  is_on_biz_app?: boolean;
 }
 
 type WhatsAppPrefill = { businessName: string; website?: string };
@@ -469,17 +473,22 @@ const AppsIntegrationDetials = () => {
       // button stuck on "Connecting…" forever with no error shown.
       if (!data.event?.startsWith("FINISH") || !data.data) return;
 
-      // FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING (the QR code flow) only
-      // carries waba_id; every other finish variant carries both IDs.
-      const isBusinessAppFlow = data.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING";
-      if (!data.data.waba_id || (!isBusinessAppFlow && !data.data.phone_number_id)) {
+      const isBusinessAppFlow =
+        data.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING" || data.data.is_on_biz_app === true;
+      const finishedWabaId = data.data.messaging_account_ids?.[0] || data.data.waba_id || "";
+      logWhatsappDebug(
+        `got phone_number_id=${data.data.phone_number_id} waba_id=${finishedWabaId} business_app=${isBusinessAppFlow}`,
+      );
+      if (!finishedWabaId || (!isBusinessAppFlow && !data.data.phone_number_id)) {
         fail("no_number");
         return;
       }
 
-      logWhatsappDebug(`got phone_number_id=${data.data.phone_number_id} waba_id=${data.data.waba_id}`);
-      phoneNumberId = data.data.phone_number_id || "";
-      wabaId = data.data.waba_id;
+      // Left empty for a Business app number even though v5 sends it: that is
+      // how the backend knows to skip registering a number that is already
+      // registered, and it looks the number up on the account itself.
+      phoneNumberId = isBusinessAppFlow ? "" : data.data.phone_number_id || "";
+      wabaId = finishedWabaId;
       if (pendingCode) trySubmit(pendingCode);
     };
     window.addEventListener("message", onMessage);
