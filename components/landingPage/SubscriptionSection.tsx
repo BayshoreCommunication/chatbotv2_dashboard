@@ -138,7 +138,7 @@ const SubscriptionSection = ({
             </span>
 
             <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700">
-              Save 17%
+              Save 15%
             </span>
           </div>
         </motion.div>

@@ -60,7 +60,7 @@ export function BillingCycleToggle({
               repeatDelay: 2,
             }}
           >
-            Save 17%
+            Save 15%
           </motion.span>
         </motion.button>
       </motion.div>

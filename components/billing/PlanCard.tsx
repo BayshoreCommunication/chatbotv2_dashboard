@@ -46,6 +46,11 @@ export function PlanCard({
   isInTrial?: boolean;
 }) {
   const price = isYearly ? plan.yearlyPrice : plan.monthlyPrice;
+  // What 12 months cost at the monthly price — shown crossed out next to the
+  // discounted yearly price.
+  const fullYearPrice = isYearly && plan.monthlyPrice ? plan.monthlyPrice * 12 : null;
+  const originalPrice =
+    fullYearPrice != null && price != null && fullYearPrice > price ? fullYearPrice : null;
 
   return (
     <div
@@ -70,6 +75,12 @@ export function PlanCard({
           <span className="text-sm font-normal text-gray-500">
             /{isYearly ? "yr" : "mo"}
           </span>
+          {originalPrice != null && (
+            <span className="ml-2 text-sm font-normal text-gray-400">
+              <span className="sr-only">Original price </span>
+              <s>${originalPrice.toLocaleString("en-US")}</s>
+            </span>
+          )}
         </p>
       )}
 

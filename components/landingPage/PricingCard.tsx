@@ -55,6 +55,9 @@ export const PricingCard = memo(
     const [showEnterpriseModal, setShowEnterpriseModal] = useState(false);
     const price = isYearly ? plan.yearlyPrice : plan.monthlyPrice;
     const displayPrice = isYearly && plan.id !== "trial" ? price / 12 : price;
+    // The regular monthly price, crossed out next to the discounted yearly rate.
+    const originalPrice =
+      isYearly && plan.monthlyPrice > displayPrice ? plan.monthlyPrice : null;
 
     // Free tier = no paid plan; only show Upgrade/Downgrade for actually paid plans
     const hasPaidPlan =
@@ -121,6 +124,12 @@ export const PricingCard = memo(
                     ${displayPrice.toFixed(0)}
                   </span>
                   <span className="text-base text-gray-500">/month</span>
+                  {originalPrice != null && (
+                    <span className="ml-1 text-sm text-gray-400">
+                      <span className="sr-only">Original price </span>
+                      <s>${originalPrice}</s>
+                    </span>
+                  )}
                 </div>
                 <p className="mt-1 text-sm text-gray-500">
                   {isYearly ? `Billed $${price} annually` : "Billed monthly"}
