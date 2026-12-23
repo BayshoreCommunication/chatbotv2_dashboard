@@ -83,7 +83,7 @@ export default async function LandingPageLayout({
         {children}
         <Script
           src="https://widget.goconverto.com/widget.js"
-          data-api-key="org-6a815b158c3bd9812b0e7b01"
+          data-api-key="org-6b2b930df3f848e28020113f"
           strategy="lazyOnload"
         />
       </main>
